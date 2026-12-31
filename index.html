@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f4ed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="What's Cooking?">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>What's Cooking?</title>
+<style>
+:root{--ink:#25251f;--muted:#77776d;--paper:#f7f4ed;--card:#fffdf8;--green:#426b50;--green2:#e5eee4;--orange:#e28b4e;--line:#e8e2d6;--shadow:0 8px 24px #40352212}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:86px}
+header{padding:22px 18px 12px;max-width:760px;margin:auto}header .eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--green);font-weight:800}h1{font-size:30px;margin:4px 0 2px;letter-spacing:-1px}header p{margin:0;color:var(--muted);font-size:14px}
+main{max-width:760px;margin:auto;padding:10px 16px 30px}.view{display:none}.view.active{display:block}
+h2{font-size:22px;letter-spacing:-.4px;margin:12px 0}h3{font-size:17px;margin:0 0 6px}
+.panel,.recipe,.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+.hero{background:#e8efe5;border-radius:22px;padding:20px;margin:8px 0 18px}.hero h2{margin:0 0 6px}.hero p{margin:0;color:#536453}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.recipe{padding:0;overflow:hidden;margin:0;cursor:pointer}.food{height:112px;background:linear-gradient(135deg,#e8c59d,#d6dfc6);display:grid;place-items:center;font-size:45px}.recipe-body{padding:12px}.recipe-body p{font-size:12px;color:var(--muted);margin:4px 0}
+.tag{display:inline-block;background:var(--green2);color:#36563e;border-radius:30px;padding:3px 8px;font-size:11px;font-weight:700;margin:3px 3px 0 0}
+button,.btn{border:0;border-radius:12px;background:var(--green);color:white;font-weight:700;padding:12px 15px;font-size:14px;cursor:pointer}.secondary{background:#eeeae0;color:var(--ink)}.small{padding:8px 10px;font-size:12px}.wide{width:100%}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px;background:white;font:inherit;color:var(--ink);margin:5px 0 12px}label{font-size:13px;font-weight:700;display:block}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.muted{color:var(--muted);font-size:13px}.search{margin-bottom:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fffdf8f2;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));z-index:5;backdrop-filter:blur(12px)}
+nav button{background:transparent;color:var(--muted);padding:7px 5px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px}nav button span{font-size:20px}nav button.active{color:var(--green)}
+.back{background:transparent;color:var(--green);padding:5px 0;margin-bottom:8px}
+ul{padding-left:20px}li{margin:7px 0}.checkline{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.checkline input{width:auto;margin:3px 0}
+.empty{text-align:center;color:var(--muted);padding:28px 12px}.score{font-size:26px;font-weight:800;color:var(--green)}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.food{height:135px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Your everyday meal helper</div><h1>What’s Cooking? 🍴</h1><p>Find something good. Make it happen.</p></header>
+<main>
+<section id="discover" class="view active">
+ <div class="hero"><h2>What sounds good today?</h2><p>Browse ideas, save your favorites, and keep your grocery list in one place.</p></div>
+ <input id="search" class="search" placeholder="Search meals or ingredients…" oninput="renderRecipes()">
+ <div class="row"><h2 style="flex:2">Recipe ideas</h2><label style="flex:1;font-weight:500"><input id="gf" type="checkbox" style="width:auto;margin:0 5px 0 0" onchange="renderRecipes()"> Gluten-free</label></div>
+ <div id="recipeGrid" class="grid"></div>
+</section>
+<section id="surprise" class="view">
+ <h2>Surprise me</h2><div class="panel">
+ <label>How hungry are you?</label><select id="hunger"><option>Snack</option><option selected>Pretty hungry</option><option>Starving</option></select>
+ <label>How much time do you have?</label><select id="time"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">An hour</option><option value="999">Any amount</option></select>
+ <label>How many servings?</label><input id="servings" type="number" min="1" max="20" value="4">
+ <label>Budget per person</label><select id="budget"><option value="5">$5 or less</option><option value="10" selected>$10 or less</option><option value="99">Flexible</option></select>
+ <button class="wide" onclick="surprise()">Find me something</button></div><div id="surpriseResult"></div>
+</section>
+<section id="favorites" class="view"><h2>Your favorites</h2><div id="favoriteGrid" class="grid"></div></section>
+<section id="shopping" class="view"><h2>Shopping list</h2><div class="panel"><div class="row"><input id="newItem" placeholder="Add an item…" style="margin:0"><button onclick="addItem()">Add</button></div><div id="shoppingList"></div><button class="secondary small" onclick="clearChecked()">Clear checked items</button></div></section>
+<section id="profile" class="view"><h2>Your kitchen</h2><div class="panel">
+ <label>Diet preference</label><select id="diet" onchange="saveProfile()"><option value="all">No preference</option><option value="gf">Gluten-free</option></select>
+ <label>Don't repeat meals for</label><select id="rotation" onchange="saveProfile()"><option value="3">3 days</option><option value="5" selected>5 days</option><option value="7">7 days</option><option value="14">14 days</option></select>
+ <p class="muted">Recipes rated 6/10 or higher are saved to Favorites. Ratings of 7/10 or higher help prioritize future suggestions.</p>
+ <button class="secondary" onclick="exportData()">Export my data</button> <button class="secondary" onclick="resetData()">Reset app data</button>
+ </div></section>
+<section id="detail" class="view"><button class="back" onclick="show('discover')">← Back</button><div id="detailContent"></div></section>
+</main>
+<nav>
+<button class="active" data-view="discover" onclick="show('discover')"><span>⌂</span>Discover</button>
+<button data-view="surprise" onclick="show('surprise')"><span>🎲</span>Surprise</button>
+<button data-view="favorites" onclick="show('favorites')"><span>♥</span>Favorites</button>
+<button data-view="shopping" onclick="show('shopping')"><span>🛒</span>Shopping</button>
+<button data-view="profile" onclick="show('profile')"><span>☻</span>Profile</button>
+</nav>
+<script>
+const recipes=[
+{id:'chicken-fajita-pasta',name:'Chicken Fajita Pasta',emoji:'🍝',time:30,budget:5,gf:false,desc:'Creamy, colorful pasta with seasoned chicken and peppers.',ingredients:['1 lb chicken breast','12 oz pasta','1 bell pepper','1 small onion','2 tbsp fajita seasoning','1 cup cream','1 cup shredded cheese','1 tbsp oil'],steps:['Cook pasta according to the package and drain.','Slice chicken and cook in oil with fajita seasoning until cooked through.','Add sliced pepper and onion; cook until tender.','Stir in cream and cheese, then add pasta and toss.']},
+{id:'taco-bowls',name:'Easy Chicken Taco Bowls',emoji:'🌮',time:25,budget:5,gf:true,desc:'Rice bowls with chicken, beans, salsa, and toppings.',ingredients:['1 lb chicken','2 cups cooked rice','1 can black beans','1 cup salsa','1 tsp taco seasoning','Shredded cheese','Lettuce or avocado'],steps:['Season and cook chicken, then slice or shred.','Warm beans and rice.','Build bowls with rice, beans, chicken, salsa, and toppings.']},
+{id:'garlic-chicken',name:'Garlic Butter Chicken',emoji:'🍗',time:25,budget:6,gf:true,desc:'Simple skillet chicken with buttery garlic flavor.',ingredients:['1½ lb chicken thighs','3 tbsp butter','4 garlic cloves','1 tsp paprika','Salt and pepper','Lemon','Parsley'],steps:['Season chicken with paprika, salt, and pepper.','Brown chicken in a skillet until cooked through.','Add butter and garlic; cook briefly until fragrant.','Finish with lemon and parsley.']},
+{id:'baked-ziti',name:'Weeknight Baked Ziti',emoji:'🧀',time:45,budget:4,gf:false,desc:'Cheesy baked pasta with tomato sauce.',ingredients:['1 lb ziti','24 oz marinara','1 cup ricotta','2 cups mozzarella','½ cup parmesan'],steps:['Heat oven to 375°F and cook pasta just shy of done.','Mix pasta with marinara and ricotta.','Top with mozzarella and parmesan.','Bake 20 minutes until bubbly.']},
+{id:'breakfast-hash',name:'Loaded Breakfast Hash',emoji:'🍳',time:30,budget:4,gf:true,desc:'Crispy potatoes with eggs and your favorite add-ins.',ingredients:['4 potatoes','1 bell pepper','½ onion','4 eggs','2 tbsp oil','Salt and pepper'],steps:['Dice potatoes and cook in oil until browned and tender.','Add pepper and onion; cook until soft.','Make wells and add eggs. Cover until eggs are set.']},
+{id:'bbq-chicken',name:'BBQ Chicken Sandwiches',emoji:'🥪',time:20,budget:5,gf:false,desc:'Shredded barbecue chicken piled onto buns.',ingredients:['1 lb cooked shredded chicken','¾ cup BBQ sauce','4 buns','Pickles','Coleslaw'],steps:['Warm chicken with BBQ sauce in a skillet.','Pile onto buns and add pickles or slaw.']},
+{id:'salmon-rice',name:'Honey Garlic Salmon Bowls',emoji:'🐟',time:25,budget:9,gf:true,desc:'Sweet-savory salmon over rice with crisp vegetables.',ingredients:['4 salmon portions','2 tbsp honey','2 garlic cloves','2 tbsp tamari','2 cups cooked rice','Cucumber'],steps:['Mix honey, garlic, and tamari.','Brush over salmon and bake at 400°F for 10–14 minutes, until done.','Serve over rice with cucumber.']},
+{id:'quesadillas',name:'Chicken Quesadillas',emoji:'🫓',time:15,budget:4,gf:false,desc:'Crispy tortillas packed with chicken and melted cheese.',ingredients:['2 cups cooked chicken','4 tortillas','1½ cups shredded cheese','½ tsp taco seasoning','Salsa'],steps:['Mix chicken with taco seasoning.','Fill tortillas with chicken and cheese.','Cook in a skillet until golden and cheese melts.']}
+];
+let state=JSON.parse(localStorage.getItem('wc-state')||'{}');
+state.favs=state.favs||[];state.ratings=state.ratings||{};state.cooked=state.cooked||{};state.shopping=state.shopping||[];state.diet=state.diet||'all';state.rotation=state.rotation||'5';
+let current=null;
+function persist(){localStorage.setItem('wc-state',JSON.stringify(state))}
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='favorites')renderFavorites();if(id==='shopping')renderShopping();if(id==='profile'){document.getElementById('diet').value=state.diet;document.getElementById('rotation').value=state.rotation}}
+function card(r){return `<article class="recipe" onclick="openRecipe('${r.id}')"><div class="food">${r.emoji}</div><div class="recipe-body"><h3>${r.name}</h3><p>⏱ ${r.time} min · $${r.budget}/person</p>${r.gf?'<span class="tag">Gluten-free</span>':''}${state.favs.includes(r.id)?'<span class="tag">♥ Saved</span>':''}</div></article>`}
+function renderRecipes(){let q=(document.getElementById('search').value||'').toLowerCase(),gf=document.getElementById('gf').checked||state.diet==='gf';let list=recipes.filter(r=>(!gf||r.gf)&&(r.name.toLowerCase().includes(q)||r.ingredients.join(' ').toLowerCase().includes(q)));document.getElementById('recipeGrid').innerHTML=list.map(card).join('')||'<div class="empty">No recipes found.</div>'}
+function renderFavorites(){let list=recipes.filter(r=>state.favs.includes(r.id));document.getElementById('favoriteGrid').innerHTML=list.map(card).join('')||'<div class="empty">Your saved recipes will show up here.</div>'}
+function openRecipe(id){current=recipes.find(r=>r.id===id);let r=current;document.getElementById('detailContent').innerHTML=`<div class="food" style="border-radius:18px;height:150px">${r.emoji}</div><h2>${r.name}</h2><p class="muted">⏱ ${r.time} minutes · Approx. $${r.budget} per person ${r.gf?'· Gluten-free':''}</p><p>${r.desc}</p><div class="panel"><h3>Ingredients</h3>${r.ingredients.map((x,i)=>`<label class="checkline"><input type="checkbox"> ${x}</label>`).join('')}<button class="secondary small" onclick="addIngredients('${r.id}')">Add ingredients to shopping list</button></div><div class="panel"><h3>Directions</h3><ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div><div class="panel"><h3>How did it turn out?</h3><div class="score">${state.ratings[id]||'—'}/10</div><input id="rating" type="range" min="1" max="10" value="${state.ratings[id]||8}" oninput="document.getElementById('scoreNow').textContent=this.value"><b id="scoreNow">${state.ratings[id]||8}</b>/10<br><button onclick="rate('${id}')">Save rating</button> <button class="secondary" onclick="toggleFav('${id}')">${state.favs.includes(id)?'Remove favorite':'Save favorite'}</button></div><button class="wide" onclick="cookAgain('${id}')">Cook This Again</button>`;show('detail')}
+function rate(id){let n=+document.getElementById('rating').value;state.ratings[id]=n;if(n>=6&&!state.favs.includes(id))state.favs.push(id);if(n<6)state.favs=state.favs.filter(x=>x!==id);persist();openRecipe(id)}
+function toggleFav(id){state.favs=state.favs.includes(id)?state.favs.filter(x=>x!==id):[...state.favs,id];persist();openRecipe(id)}
+function addIngredients(id){let r=recipes.find(x=>x.id===id);r.ingredients.forEach(x=>{if(!state.shopping.some(i=>i.name===x))state.shopping.push({name:x,done:false})});persist();alert('Ingredients added to your shopping list!')}
+function cookAgain(id){let r=recipes.find(x=>x.id===id);state.cooked[id]=Date.now();r.ingredients.forEach(x=>{if(!state.shopping.some(i=>i.name===x))state.shopping.push({name:x,done:false})});persist();alert('Marked as cooked and added ingredients to your shopping list.');show('shopping')}
+function surprise(){let max=+document.getElementById('time').value,budget=+document.getElementById('budget').value,serv=+document.getElementById('servings').value;let days=+state.rotation*86400000,now=Date.now();let list=recipes.filter(r=>r.time<=max&&r.budget<=budget&&(state.diet!=='gf'||r.gf)&&(!state.cooked[r.id]||now-state.cooked[r.id]>days));list.sort((a,b)=>(state.ratings[b.id]||0)-(state.ratings[a.id]||0));if(!list.length){document.getElementById('surpriseResult').innerHTML='<div class="empty">No matches. Try more time or a flexible budget.</div>';return}let r=list[Math.floor(Math.random()*Math.min(3,list.length))];document.getElementById('surpriseResult').innerHTML=`<div class="panel"><div class="food" style="border-radius:14px">${r.emoji}</div><h2>${r.name}</h2><p>${r.desc}</p><p class="muted">For ${serv} servings · ${r.time} min · about $${r.budget*serv}</p><button onclick="openRecipe('${r.id}')">See recipe</button></div>`}
+function addItem(){let v=document.getElementById('newItem').value.trim();if(v){state.shopping.push({name:v,done:false});document.getElementById('newItem').value='';persist();renderShopping()}}
+function renderShopping(){document.getElementById('shoppingList').innerHTML=state.shopping.map((x,i)=>`<label class="checkline"><input type="checkbox" ${x.done?'checked':''} onchange="state.shopping[${i}].done=this.checked;persist()"> <span style="${x.done?'text-decoration:line-through;color:#888':''}">${x.name}</span></label>`).join('')||'<div class="empty">Your list is empty. Add items or ingredients from a recipe.</div>'}
+function clearChecked(){state.shopping=state.shopping.filter(x=>!x.done);persist();renderShopping()}
+function saveProfile(){state.diet=document.getElementById('diet').value;state.rotation=document.getElementById('rotation').value;persist();renderRecipes()}
+function exportData(){let a=document.createElement('a'),blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='whats-cooking-data.json';a.click();URL.revokeObjectURL(a.href)}
+function resetData(){if(confirm('Reset favorites, ratings, and shopping list?')){localStorage.removeItem('wc-state');location.reload()}}
+renderRecipes();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body></html>
